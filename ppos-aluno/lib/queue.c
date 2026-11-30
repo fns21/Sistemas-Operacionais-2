@@ -10,7 +10,7 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>
+#include "memory.h"
 #include "queue.h"
 
 struct node_t
@@ -29,7 +29,7 @@ struct queue_t
 
 struct queue_t *queue_create()
 {
-    struct queue_t *queue = malloc(sizeof(struct queue_t));
+    struct queue_t *queue = mem_alloc(sizeof(struct queue_t));
     if (queue == NULL)
         return NULL;
 
@@ -46,7 +46,7 @@ int queue_destroy(struct queue_t *queue)
     if (queue == NULL)
         return ERROR;
 
-    free(queue);
+    mem_free(queue);
     return NOERROR;
 }
 
@@ -55,7 +55,7 @@ int queue_add(struct queue_t *queue, void *item)
     if (queue == NULL || item == NULL)
         return ERROR;
 
-    struct node_t *new_node = malloc(sizeof(struct node_t));
+    struct node_t *new_node = mem_alloc(sizeof(struct node_t));
     if (new_node == NULL)
         return ERROR;
 
@@ -110,7 +110,7 @@ int queue_del(struct queue_t *queue, void *item)
     if (curr == queue->tail)
         queue->tail = prev;  // era o tail
 
-    free(curr);  // libera o node (nao o item)
+    mem_free(curr);  // libera o node (nao o item)
     queue->size--;
 
     return NOERROR;

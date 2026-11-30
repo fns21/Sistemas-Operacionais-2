@@ -6,7 +6,7 @@
 
 // Gerência de filas de mensagens
 
-#include <stdlib.h>
+#include "memory.h"
 #include <string.h>
 #include "mqueue.h"
 #include "semaphore.h"
@@ -38,8 +38,8 @@ static void mq_free(mqueue_t *mq)
     sem_destroy(mq->s_buffer);
 
     preempt_lock = 1; // evita preempcao durante a liberacao
-    free(mq->buffer);
-    free(mq);
+    mem_free(mq->buffer);
+    mem_free(mq);
     preempt_lock = 0;
 }
 
@@ -111,15 +111,16 @@ int mqueue_create(int max_msgs, int msg_size)
 
     preempt_lock = 1; // evita preempcao durante a alocacao
 
-    mqueue_t *mq = malloc(sizeof(mqueue_t));
-    char *buffer = calloc(max_msgs, msg_size);
+    mqueue_t *mq = mem_alloc(sizeof(mqueue_t));
+    char *buffer = mem_alloc(max_msgs * msg_size);
     if (mq == NULL || buffer == NULL)
     {
-        free(mq);
-        free(buffer);
+        mem_free(mq);
+        mem_free(buffer);
         preempt_lock = 0;
         return ERROR;
     }
+    memset(buffer, 0, max_msgs * msg_size);
 
     preempt_lock = 0;
 
