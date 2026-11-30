@@ -8,7 +8,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 
-#include <stdlib.h>
+#include "memory.h"
 #include <string.h>
 #include "task.h"
 #include "queue.h"
@@ -28,12 +28,12 @@ struct queue_t *task_suspended_queue;
 
 void task_init()
 {
-    task_kernel = malloc(sizeof(task_t));
+    task_kernel = mem_alloc(sizeof(task_t));
 
     if (task_kernel == NULL)
     {
         ppos_debug("Erro ao alocar memória para a tarefa kernel");
-        exit(1);
+        return;
     }
 
     task_kernel->id          = next_id++;
@@ -57,7 +57,7 @@ void task_init()
     if (task_suspended_queue == NULL)
     {
         ppos_debug("Erro ao criar fila de tarefas suspensas");
-        exit(1);
+        return;
     }
 }
 
@@ -65,7 +65,7 @@ void task_term()
 {
     if (task_kernel != NULL)
     {
-        free(task_kernel);
+        mem_free(task_kernel);
         task_kernel = NULL;
     }
 
@@ -74,6 +74,15 @@ void task_term()
         queue_destroy(task_suspended_queue);
         task_suspended_queue = NULL;
     }
+}
+
+static char *str_dup(const char *s)
+{
+    int len = strlen(s) + 1;   // inclui o '\0'
+    char *copy = mem_alloc(len);
+    if (copy != NULL)
+        mem_copy(s, copy, len);
+    return copy;
 }
 
 static void kernel_lock_init(void *arg)
@@ -88,7 +97,7 @@ task_t *task_create(char *name, void (*entry)(void *), void *arg)
 {
     preempt_lock = 1; // evita preempcao durante a alocacao e a alteracao da fila
 
-    task_t *new_task = malloc(sizeof(task_t));
+    task_t *new_task = mem_alloc(sizeof(task_t));
     if (new_task == NULL)
     {
         ppos_debug("Erro ao alocar memória para a nova tarefa");
@@ -96,13 +105,11 @@ task_t *task_create(char *name, void (*entry)(void *), void *arg)
         return NULL;
     }
 
-    void *stack = NULL;
-    if (posix_memalign(&stack, 16, STACK_SIZE) != 0)
-        stack = NULL;
+    void *stack = mem_alloc(STACK_SIZE);
     if (stack == NULL)
     {
         ppos_debug("Erro ao alocar pilha para a nova tarefa");
-        free(new_task);
+        mem_free(new_task);
         preempt_lock = 0;
         return NULL;
     }
@@ -110,8 +117,8 @@ task_t *task_create(char *name, void (*entry)(void *), void *arg)
     if (ctx_create(&new_task->context, kernel_lock_init, new_task, stack, STACK_SIZE) < 0)
     {
         ppos_debug("Erro ao criar contexto da nova tarefa");
-        free(stack);
-        free(new_task);
+        mem_free(stack);
+        mem_free(new_task);
         preempt_lock = 0;
         return NULL;
     }
@@ -119,7 +126,7 @@ task_t *task_create(char *name, void (*entry)(void *), void *arg)
     new_task->entry       = entry;
     new_task->arg         = arg;
     new_task->id          = next_id++;
-    new_task->name        = name ? strdup(name) : NULL;
+    new_task->name        = name ? str_dup(name) : NULL;
     new_task->status      = TASK_READY;
     new_task->parent      = current_task;
     new_task->prio_e      = DEFAULT_PRIO;
@@ -154,10 +161,10 @@ int task_destroy(struct task_t *task)
 
     // libera a pilha salva no contexto
     if (task->context.stack != NULL)
-        free(task->context.stack);
+        mem_free(task->context.stack);
 
-    free(task->name);
-    free(task);
+    mem_free(task->name);
+    mem_free(task);
     preempt_lock = 0;
 
     return NOERROR;

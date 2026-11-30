@@ -5,7 +5,7 @@
 // GRR20211782 Fabio Naconeczny da Silva
 
 // Dispatcher: gerencia os estados das tarefas.
-#include <stdlib.h>
+#include "memory.h"
 #include <string.h>
 #include "macros.h"
 #include "dispatcher.h"

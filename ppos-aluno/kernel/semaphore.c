@@ -6,7 +6,7 @@
 
 // Semáforos e spinlocks
 
-#include <stdlib.h>
+#include "memory.h"
 #include "semaphore.h"
 #include "dispatcher.h"
 #include "map.h"
@@ -75,7 +75,7 @@ void sem_term()
         if (sem != NULL)
         {
             queue_destroy(sem->queue);
-            free(sem);
+            mem_free(sem);
         }
     }
 
@@ -90,11 +90,11 @@ int sem_create(int value)
 
     preempt_lock = 1; // evita preempcao durante a alocacao
 
-    semaphore_t *sem = malloc(sizeof(semaphore_t));
+    semaphore_t *sem = mem_alloc(sizeof(semaphore_t));
     struct queue_t *queue = queue_create();
     if (sem == NULL || queue == NULL)
     {
-        free(sem);
+        mem_free(sem);
         queue_destroy(queue);
         preempt_lock = 0;
         return ERROR;
@@ -115,7 +115,7 @@ int sem_create(int value)
     {
         preempt_lock = 1;
         queue_destroy(queue);
-        free(sem);
+        mem_free(sem);
         preempt_lock = 0;
         return ERROR;
     }
@@ -144,7 +144,7 @@ int sem_destroy(int sem_id)
         sem_wake_first(sem, ERROR);
 
     queue_destroy(sem->queue);
-    free(sem);
+    mem_free(sem);
 
     preempt_lock = 0;
 
